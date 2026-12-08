@@ -1,0 +1,6 @@
+root ::= "{" ws "\"urgence\"" ws ":" ws urgence ws "," ws "\"motif\"" ws ":" ws motif ws "," ws "\"profil\"" ws ":" ws profil ws "," ws "\"demande_argent\"" ws ":" ws bool ws "}"
+urgence ::= "\"haute\"" | "\"moyenne\"" | "\"basse\""
+motif ::= "\"chambre\"" | "\"proprete\"" | "\"bruit\"" | "\"personnel\"" | "\"restauration\"" | "\"sante\"" | "\"facturation\"" | "\"autre\""
+profil ::= "\"famille\"" | "\"affaires\"" | "\"couple\"" | "\"groupe\"" | "\"inconnu\""
+bool ::= "true" | "false"
+ws ::= [ \t\n]*
