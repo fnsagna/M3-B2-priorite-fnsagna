@@ -1,45 +1,73 @@
 # Veille : modèles de décision de type Jev en open source
 
-Binôme : … — Date de la veille : …
+Binôme : … — Date de la veille : 9 décembre 2026
 
 ## Principe
 
-Un modèle de décision de type Jev (dit « Système 1 ») prend en entrée un état (texte, JSON, image ou vidéo) et un schéma de questions typées (noul pour oui/non, choice pour un choix parmi des options nommées, score pour une échelle ordonnée). À l'aide d'une tête de classification dédiée reliée au backbone, il évalue toutes les options en une seule passe avant (single forward pass) et retourne directement des probabilités calibrées, sans générer de jetons de texte de façon autorégressive ni nécessiter de parsing JSON. Contrairement à un LLM génératif classique, il réduit drastiquement la latence, garantit le respect strict du schéma et fournit un score de confiance exploitable pour le routage ou l'escalade.
+Un LLM comme Olala génère sa réponse mot par mot. Il faut ensuite lire le texte produit, et il peut se tromper de format ou s'égarer.
 
+Un modèle de type Jev ne génère rien. On lui donne le texte et une liste d'options, et il renvoie en une seule passe **une probabilité par option**. La réponse est toujours l'une des options, et la probabilité sert de niveau de confiance : on peut fixer un seuil. C'est utile pour notre compromis entre urgences ratées et fausses alertes.
 
-## Modèles de décision propriétaires
+Jev lui-même est un service payant hébergé, donc exclu (tout doit tourner chez nous). On cherche ses équivalents ouverts.
 
-| Modèle | Éditeur & Source (lien, date) | Principe & Primitives supportées | Architecture / Base (connue) | Accès & Tarification indicative | Dernière mise à jour | Hébergement local (CPU/GPU) ? | Français ? |Installé ? |
-|---|---|---|---|---|---|---|---|---|
-| **Jev (`jev-1.13` / `jev-1.14`)** | **TypeSafe AI** — [Blog TypeSafe](https://typesafe.ai/blog/jev-1-14) & [OpenRouter](https://openrouter.ai/typesafe/jev-1.13) (sept.–oct. 2026) | Modèle fondateur « Système 1 » entraîné par RLCD (*Reinforcement Learning for Calibrated Decisions*) sur données synthétiques. Supporte `choice`, `score`, `noul` et `box` (détection d'objets sur image en v1.14) en une seule passe avant. | Transformer propriétaire fermé (poids, taille et architecture non publiés) | API SaaS (`POST /v1/systemone`) & OpenRouter (~0,042 $ / 1M tokens d'entrée, sortie gratuite ; latence ~70–500 ms) | Octobre 2026 (`jev-1.14`) | **Non** (API cloud uniquement, aucun poids distribué) | Oui (support multilingue via l'API) ||
-| **d1 (`d1-ultra`, `d1.2-ultra`, `d1.3-ultra`)** | **Liquid AI** — [Annonce Liquid AI / OrcaRouter](https://www.orcarouter.ai/fr/blog/d1-3-ultra-decision-index-language-models) (sept.–nov. 2026) | Famille de modèles décisionnels optimisés pour le *Decision Index* (précision pénalisée par le score de Brier pour récompenser l'abstention en cas d'incertitude). | Architecture propriétaire Liquid AI (détails et poids fermés) | API propriétaire / routeurs compatibles *Decisions API* (facturation par requête / tokens d'entrée) | 27 novembre 2026 (`d1.3-ultra`) | **Non** (modèle fermé hébergé par l'éditeur) | Oui (évalué sur des benchmarks multilingues et de raisonnement) ||
-| **Decider (`v1.1` / `v1.3` & `Decider Flash`)** | **Perplexity** — [Blog Perplexity](https://www.perplexity.ai/fr/hub/blog/perplexity-decider) (nov. 2026) | Modèle de décision inspiré de Jev prenant en charge la classification binaire (`noul`) et multiclasse (`choice`) avec sortie probabiliste calibrée. *(Note : une déclinaison 27B open-weights `pplx-decider` existe aussi à côté de l'API managée).* | Architecture propriétaire / dérivée de backbones 27B (version managée fermée) | API *Decisions* de Perplexity | 12 novembre 2026 (`v1.3`) | **Non** pour la version API propriétaire managée (oui uniquement pour la variante open-weights séparée) | **Oui** (explicitement évalué et validé sur 8 langues dont le français, surpassant `Jev 1.14` sur le benchmark multilingue Perplexity) ||
+## Modèles recensés
 
+Sources : les trois articles de benchmark de septembre-octobre 2026, et les fiches Hugging Face (lues le 9 décembre 2026).
+- A : Deußer et al., arXiv 2609.37647, 29 sept. 2026 (v2 : 29 oct.).
+- B : Rafe & Das, arXiv 2610.00346, 29 sept. 2026 (v2 : 6 oct.).
+- C : Li & Wagle, arXiv 2610.02076, 1er oct. 2026 (v3 : 13 oct.).
 
-## Modèles recensés - Open source et alternatives directes
-
-| Modèle | Source (lien, date) | Principe | Modèle de base, taille | Licence du code | Licence des poids | Dernière mise à jour | Processeur seul ? | Français ? |Installé ? |
+| Modèle | Source (lien, date) | Principe | Modèle de base, taille | Licence du code | Licence des poids | Dernière mise à jour | Processeur seul ? | Français ? | Installé ? |
 |---|---|---|---|---|---|---|---|---|---|
-| **OpenJev-4B** | [HF `shenjunhao/OpenJev-4B`](https://huggingface.co/shenjunhao/OpenJev-4B) (sept.–nov. 2026) | Reproduction ouverte de Jev en 2 étapes (SFT + RL *REINFORCE-Analysis*) avec module d'interaction sur l'ensemble des options (*Option Set Interactor*). | `Qwen3.5-4B` (4B) | MIT (code dépôt) | Apache-2.0 (héritée du backbone Qwen3.5) | Novembre 2026 | Oui (en quantification 4/8 bits via PyTorch/llama.cpp, latence plus élevée qu'en GPU) | Partiel (support multilingue hérité de Qwen3.5, entraînement majoritairement anglais) ||
-| **Open-Jev-9B** | [HF `ZefanCai/Open-Jev-9B`](https://huggingface.co/ZefanCai/Open-Jev-9B) (23 sept. 2026) | Reproduction communautaire de Jev : encodeur d'état + tête de décision évaluant simultanément les questions typées sans génération de texte. | Famille `Qwen3.5` (9B) | MIT (`LICENSE-CODE`) | Apache-2.0 (héritée du modèle amont) | Septembre 2026 | Difficile en FP16 (~18 Go RAM) ; possible en quantification 4 bits sur CPU récent | Partiel (hérité du backbone Qwen, données *Open-Jev* surtout en anglais) ||
-| **Clef & Clef-flash** | [HF `Cloudflare/clef`](https://huggingface.co/Cloudflare/clef) (1er oct. 2026) | Backbone multimodal + *Joint Schema Head* scorant toutes les options conjointement en une passe ; post-entraîné par RL avec perte de Brier pour calibrer les probabilités. | `Qwen3.8-27B` (Clef, 27B) et `Qwen3.5-9B` (Clef-flash, 9B) | Apache-2.0 (compatible API Jev / SystemOne) | Apache-2.0 | Octobre 2026 | Non recommandé (27B/9B optimisés GPU/SGLang ; `clef-flash` en 4 bits possible sur machine CPU/MLX) | Oui (support multilingue Qwen3.5/3.8, non spécifiquement évalué en français) ||
-| **Decision 3.0 (`d3-edge` à `d3-turbo`)** | [HF Collection `vllm-sr/decision-30`](https://huggingface.co/collections/vllm-sr/decision-30) (oct.–nov. 2026) | Gamme de modèles de décision multimodaux (texte, JSON, image, vidéo) pour le routage sémantique et les guardrails en *zero-shot* via vLLM. | `Qwen3.5` / `Qwen3.8` (de 0,6B `d3-edge` et 0,8B `d3-lite` jusqu'à 27B `d3` / `d3-turbo`) | Apache-2.0 (intégration vLLM Semantic Router) | Apache-2.0 | Novembre 2026 | **Oui** pour `d3-edge` (0,6B) et `d3-lite` (0,8B) ; GPU requis pour `d3` (27B) | Oui (hérité des backbones Qwen3.5/3.8, adapté au routage multilingue) ||
-| **Karpo-Decision-31B** | [GitHub `machinepulse-ai/karpo-decision`](https://github.com/machinepulse-ai/karpo-decision) & [HF `MachinePulseAI/karpo-decision-31B`](https://huggingface.co/MachinePulseAI/karpo-decision-31B) (nov. 2026) | Modèle de décision haute précision en une seule passe avant (*single-pass*) avec tête dédiée au classement d'options et à la calibration. | `google/gemma-4-31B-it` (31B) | Apache-2.0 | Apache-2.0 (poids Karpo) / conditions Gemma 4 | Novembre 2026 | Non (31B nécessite un GPU à forte VRAM, ex. quantification NVFP4) | Oui (capacités multilingues natives de Gemma 4) ||
+| **Laya multilingue** | [HF convaiinnovations/laya-multilingual](https://huggingface.co/convaiinnovations/laya-multilingual), créé le 19 sept. 2026 ; article B | Une marque par option, notée par une tête de décision | mmBERT-base, 322 M | Apache 2.0 (paquet `laya`, d'après la fiche) | Apache 2.0 | 2 déc. 2026 | **Oui, mesuré** : 1,3 s par avis pour 4 questions, sur processeur | Oui : `fr` dans la liste de la fiche ; sur nos 60 avis, motif 45 % exact, profil 53 % | **Oui** (paquet `laya` 0.5.13 dans `parcours-data`) |
+| Laya anglais | [HF convaiinnovations/laya](https://huggingface.co/convaiinnovations/laya) ; article B | Idem | ModernBERT-large, 421 M | Apache 2.0 | Apache 2.0 | Non relevée | Probable, non mesuré | Non (la fiche dit : anglais seulement) | Non |
+| this-that-model-1.0 | [HF flock-io/this-that-model-1.0](https://huggingface.co/flock-io/this-that-model-1.0), créé le 20 sept. 2026 ; article B | État caché comparé à chaque option | dérivé de decider-2b (Qwen3.5-2B), 1,88 Md | Non vérifiée | MIT | 21 sept. 2026 | Oui d'après la fiche (cuda, mps ou cpu), non mesuré | Non (fiche : anglais) | Non |
+| decider-2b | Article B (dépôt non confirmé) | Lettre de chaque option lue dans les logits | Qwen3.5-2B-Base, 1,9 Md | Non vérifiée | Non vérifiée | Non relevée | Non testé | Non testé | Non |
+| Kev-0.8B | [HF jaredpalmer/kev-0.8b](https://huggingface.co/jaredpalmer/kev-0.8b) ; article B | LoRA + tête « pointeur » | Qwen3.5-0.8B-Base, 0,8 Md | Non vérifiée | Apache 2.0 (étiquette HF) | Non relevée | Non testé | Non testé | Non |
+| Kev-9B, Nimble-9B | Article B | Idem | Qwen3.5-9B + LoRA, 9 Md | Non vérifiée | Non vérifiée | Non relevée | Trop lourd pour nous | Non testé | Non |
+| Winnow-12B | [HF EldanRing/Winnow-12B](https://huggingface.co/EldanRing/Winnow-12B) ; article C | Décision en une passe | 12 Md | Non vérifiée | Apache 2.0 (étiquette HF) | Non relevée | Trop lourd pour nous | Non testé | Non |
+| Lecture des logits d'un LLM (ex. Qwen3.5-2B) | [HF Qwen/Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) ; articles A et C | On pose la question avec options A, B, C… et on lit la probabilité de chaque lettre, sans générer | Qwen3.5-2B, ~2 Md | Aucun code à installer à part `transformers` | Apache 2.0 (étiquette HF) | Non relevée | Oui (petite taille), non mesuré | Non testé par les articles | Non |
 
 ## Critères de choix et modèle retenu
 
-…
+Critères, par ordre d'importance :
+1. **Local et processeur seul** : pas de GPU, pas d'API en ligne.
+2. **Français** : nos avis sont en français.
+3. **Licence** libre, utilisable en entreprise.
+4. **Taille raisonnable** : le poste a 16 Go de RAM, déjà bien occupés.
+5. **Entretien** : un modèle mis à jour récemment, avec une fiche claire.
+6. Chiffres de performance : utiles mais secondaires, car les articles testent sur GPU et en anglais.
+
+**Modèle retenu : Laya multilingue.** C'est le seul de la liste à cocher à la fois le français (annoncé sur sa fiche), la petite taille (322 M), la licence Apache 2.0 et une mise à jour récente (2 décembre 2026). Les autres sont soit anglais seulement (Laya anglais, this-that), soit trop gros (9 à 12 Md), soit sans fiche claire.
+
+Points de vigilance, tirés de sa fiche et de l'article B :
+- Il est livré **non calibré** et sûr de lui à tort : ses probabilités ne reflètent pas la réalité. La fiche conseille de les recaler sur des données à part. **Nous ne l'avons pas fait** : nous n'avons que les 60 avis, et les utiliser pour régler puis évaluer fausserait la mesure.
+- En zéro exemple, l'article B annonce une exactitude faible sur son test de décisions typées (0,349) et très faible sur un test de 150 intentions (0,005). Ces deux chiffres viennent d'un résumé automatique de la page de l'article, nous ne les avons pas revérifiés.
+- La fiche conseille moins de 20 options par question (nos questions en ont 3, 8, 5 et 2).
+
+### Résultats mesurés sur nos 60 avis
+
+Ajoutés après les tests des tâches 5 à 8 (voir `01_exploration.ipynb` et `02_evaluation.ipynb`). Ils reposent sur 10 urgences et 10 demandes d'argent annotées par une seule personne : ce sont des tendances.
+
+| Champ | Laya (option la plus probable) | Pour comparaison, Olala v3 |
+|---|---|---|
+| Urgence | 3 urgences sur 10, 5 fausses alertes | 7 sur 10, 3 fausses alertes |
+| Urgence, seuil `p_haute` ≥ 0,15 | 8 sur 10, 19 fausses alertes (seuil choisi sur ces mêmes avis, donc optimiste) | |
+| Motif | 45 % exact | 27 % |
+| Profil | 53 % exact (« toujours inconnu » : 55 %) | 27 % |
+| Demande d'argent | 4 demandes sur 10, 4 fausses alertes | 9 sur 10, 17 fausses alertes |
+| Temps par avis | 1,3 s | 23 s |
+
+Conclusion : le choix tient sur les critères pratiques (local, processeur seul, rapide, français annoncé). Sur la qualité, Laya est **moins bon qu'Olala pour l'urgence**, et mieux pour le motif. L'espoir que « peu d'options » suffirait à compenser sa faiblesse en zéro exemple ne s'est pas confirmé pour l'urgence : 3 options n'ont pas suffi.
+
+**Plan B (non testé) :** lire les probabilités des lettres d'options d'un petit Qwen (dernière ligne du tableau). Pas d'entraînement, et c'est la méthode évaluée dans les articles A et C.
 
 ## Ce que nous n'avons pas pu vérifier
 
-…
-
-
-### ---------------------------------------------------------------------------------------------------------------
-
-Notes:
-Pour miuex comprendre une fiche de veille sur les modèles de décision de type Système 1 (qui évaluent un état et des questions typées — choice, noul / oui-non, score — pour retourner des probabilités calibrées sans génération de texte autoregressive), il est utile de distinguer :   
-Les familles open-weights / open-source alternatives directes (souvent sous licence Apache 2.0, basées sur des backbones Qwen ou dédiées au routage/décision).   
-Les autres variantes et écosystèmes de modèles de décision (hébergés ou open-weights selon les versions, souvent suivis sur des classements comme Jev Decision Index ou OpenRouter Decisions). 
-
-Processeur seul ? » : Précisez toujours le seuil de taille. En dessous de 1B–2B paramètres (d3-edge 0,6B, d3-lite 0,8B), l'exécution sur CPU seul est fluide en production. Au-delà de 4B–9B (OpenJev-4B, Clef-flash), le CPU reste viable uniquement en quantification (4 bits / GGUF) pour des tests ou de faibles débits.
+- **Vitesse sur processeur des autres modèles** : tous les tests des articles sont sur GPU. Nous n'avons mesuré que Laya (1,3 s par avis) et Olala.
+- **Résultats en français des articles** : aucun pour les modèles ouverts. Le français de Laya vient de la liste de langues de sa fiche, puis de nos 60 avis.
+- **Licences du code** et **dates de mise à jour** non relevées pour plusieurs modèles.
+- Les dépôts de Kev, decider et Nimble cités dans l'article B n'ont pas été rattachés avec certitude à ceux trouvés sur Hugging Face.
+- Les articles A et B ont été lus via leur page HTML ; certains chiffres, dont les deux de l'article B cités plus haut, viennent de résumés automatiques et ne sont pas des citations exactes.
+- **Seul Laya a été installé et testé.** Les autres modèles du tableau ne sont connus que par leur documentation.
+- **Le recalage des probabilités de Laya** n'a pas été fait (voir plus haut).
