@@ -28,10 +28,10 @@ Test fait sur 60 avis fictifs annotés à la main (dont 10 urgences et 10 demand
 
 | | Par avis | 100 avis par jour | 1 000 avis |
 |---|---|---|---|
-| Olala | 23 s | 38 minutes | 6,3 heures, environ 412 Wh |
-| Laya | 1,3 s | 2 minutes | 22 minutes, environ 23 Wh |
+| Olala | 23 s | 38 minutes | 6 heures |
+| Laya | 1,3 s | 2 minutes | 22 minutes |
 
-L'énergie repose sur une puissance supposée de 65 W, non mesurée. Le temps d'Olala inclut le rechargement du modèle à chaque avis : le garder en mémoire devrait réduire fortement ce temps, mais ce n'est pas testé. Utiliser Laya pour le motif et Olala pour l'urgence revient à additionner les deux temps.
+Le temps d'Olala comprend le rechargement du modèle à chaque avis. Le garder en mémoire devrait le réduire fortement, mais ce n'est pas testé. Utiliser Laya pour le motif et Olala pour l'urgence revient à additionner les deux temps.
 
 ## Ce qu'il faut prévoir autour
 
